@@ -9,8 +9,29 @@ dotenv.config();
 const app = express();
 const PORT = 3000;
 
-app.use(express.json({ limit: '20mb' }));
-app.use(express.urlencoded({ extended: true, limit: '20mb' }));
+app.set('trust proxy', 1); // IP real detrás de un proxy (Cloud Run, Render)
+app.use(express.json({ limit: '10mb' }));
+
+// Límite simple en memoria: 20 peticiones de IA cada 10 minutos por IP
+const WINDOW_MS = 10 * 60 * 1000;
+const MAX_REQUESTS = 20;
+const hits = new Map<string, { count: number; resetAt: number }>();
+
+app.use('/api/ai', (req, res, next) => {
+  const now = Date.now();
+  if (hits.size > 5000) {
+    for (const [ip, h] of hits) if (h.resetAt <= now) hits.delete(ip);
+  }
+  const key = req.ip || 'unknown';
+  let entry = hits.get(key);
+  if (!entry || entry.resetAt <= now) entry = { count: 0, resetAt: now + WINDOW_MS };
+  entry.count++;
+  hits.set(key, entry);
+  if (entry.count > MAX_REQUESTS) {
+    return res.status(429).json({ error: 'Demasiadas consultas. Intenta de nuevo en unos minutos.' });
+  }
+  next();
+});
 
 // Lazy GoogleGenAI initialization
 let aiClient: GoogleGenAI | null = null;
@@ -177,6 +198,9 @@ Responde estrictamente en formato JSON según el esquema especificado.`;
 app.post('/api/ai/chat', async (req, res) => {
   try {
     const { messages, financialContext } = req.body;
+    if (!Array.isArray(messages) || messages.length === 0 || !financialContext) {
+      return res.status(400).json({ error: 'Faltan los mensajes o el contexto.' });
+    }
 
     if (!process.env.GEMINI_API_KEY) {
       return res.status(503).json({
@@ -233,7 +257,10 @@ INSTRUCCIONES DE RESPUESTA:
 // Endpoint: AI Quick Expense Parser (parse text like "almuerzo 850 con tarjeta de debito ayer")
 app.post('/api/ai/parse-expense', async (req, res) => {
   try {
-    const { text, currency } = req.body;
+    const { text, currency, today } = req.body;
+    if (typeof text !== 'string' || !text.trim() || text.length > 2000) {
+      return res.status(400).json({ error: 'Texto vacío o demasiado largo.' });
+    }
 
     if (!process.env.GEMINI_API_KEY) {
       return res.status(503).json({ error: 'GEMINI_API_KEY no disponible' });
@@ -243,7 +270,7 @@ app.post('/api/ai/parse-expense', async (req, res) => {
     const prompt = `Analiza el siguiente texto libre escrito por un usuario y extrae uno o varios gastos en formato estructurado.
 Texto del usuario: "${text}"
 Moneda por defecto: ${currency || 'USD'}
-Fecha de referencia hoy: ${new Date().toISOString().split('T')[0]}
+Fecha de referencia hoy: ${/^\d{4}-\d{2}-\d{2}$/.test(today) ? today : new Date().toISOString().split('T')[0]}
 
 Categorías posibles:
 - Alimentación (supermercado, comida rápida, delivery, restaurantes)

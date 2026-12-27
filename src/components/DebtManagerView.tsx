@@ -30,8 +30,10 @@ import {
   getSnowballOrder, 
   getAvalancheOrder,
   calculateAmortizationSchedule,
-  calculateDebtComparison
+  calculateDebtComparison,
+  simulateStrategy
 } from '../utils/financeCalculators';
+import { currentMonth } from '../utils/dates';
 
 interface DebtManagerViewProps {
   debts: Debt[];
@@ -167,8 +169,8 @@ export const DebtManagerView: React.FC<DebtManagerViewProps> = ({
   };
 
   // Toggle "Pagado este mes"
-  const handleTogglePaidThisMonth = (debtId: string, currentStatus?: boolean) => {
-    onUpdateDebt(debtId, { isPaidThisMonth: !currentStatus });
+  const handleTogglePaidThisMonth = (debtId: string, paidMonth?: string) => {
+    onUpdateDebt(debtId, { paidMonth: paidMonth === currentMonth() ? undefined : currentMonth() });
   };
 
   const orderedDebts = strategy === 'snowball' ? getSnowballOrder(debts) : getAvalancheOrder(debts);
@@ -181,6 +183,9 @@ export const DebtManagerView: React.FC<DebtManagerViewProps> = ({
         simulatorExtraMonthlyPayment
       )
     : null;
+
+  const snowballResult = simulateStrategy(getSnowballOrder(debts), simulatorExtraMonthlyPayment);
+  const avalancheResult = simulateStrategy(getAvalancheOrder(debts), simulatorExtraMonthlyPayment);
 
   const currentDay = new Date().getDate();
 
@@ -238,8 +243,8 @@ export const DebtManagerView: React.FC<DebtManagerViewProps> = ({
           <div className="relative h-3 rounded-full bg-zinc-100 overflow-hidden flex">
             <div style={{ width: '20%' }} className="bg-emerald-500 h-full" title="0-20%: Excelente" />
             <div style={{ width: '15%' }} className="bg-blue-500 h-full" title="20-35%: Saludable" />
-            <div style={{ width: '15%' }} className="bg-amber-500 h-full" title="35-50%: Alerta" />
-            <div style={{ width: '50%' }} className="bg-rose-500 h-full" title=">50%: Crítico" />
+            <div style={{ width: '10%' }} className="bg-amber-500 h-full" title="35-45%: Alerta" />
+            <div style={{ width: '55%' }} className="bg-rose-500 h-full" title=">45%: Crítico" />
             
             {/* Indicator pin */}
             <div 
@@ -381,6 +386,25 @@ export const DebtManagerView: React.FC<DebtManagerViewProps> = ({
             )}
           </div>
 
+          {/* Comparación de estrategias */}
+          {debts.length > 1 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              {[
+                { name: 'Bola de Nieve', result: snowballResult },
+                { name: 'Avalancha', result: avalancheResult },
+              ].map(({ name, result }) => (
+                <div key={name} className="p-3 rounded-xl border border-zinc-200 bg-white">
+                  <strong className="text-zinc-900">{name}</strong>
+                  <p className="text-zinc-600 mt-1">
+                    {result.neverPaysOff
+                      ? 'Con los pagos actuales no se liquidan todas las deudas.'
+                      : `${result.months} meses · ${formatMoney(result.totalInterest, profile.currencySymbol)} en intereses`}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Ordered Debt List */}
           <div className="space-y-3">
             <span className="text-xs font-bold text-zinc-800 uppercase tracking-wider block">
@@ -426,7 +450,7 @@ export const DebtManagerView: React.FC<DebtManagerViewProps> = ({
                                 OBJETIVO ACTUAL
                               </span>
                             )}
-                            {debt.isPaidThisMonth && (
+                            {debt.paidMonth === currentMonth() && (
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
                                 Pagado este mes
                               </span>
@@ -517,7 +541,7 @@ export const DebtManagerView: React.FC<DebtManagerViewProps> = ({
             {debts.map((debt) => {
               const dueDay = debt.dueDateDay || 10;
               const daysDiff = dueDay - currentDay;
-              const isPaid = !!debt.isPaidThisMonth;
+              const isPaid = debt.paidMonth === currentMonth();
 
               let statusBadge = (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
@@ -560,7 +584,7 @@ export const DebtManagerView: React.FC<DebtManagerViewProps> = ({
                   <div className="flex items-center justify-between pt-1 border-t border-zinc-100">
                     <div>{statusBadge}</div>
                     <button
-                      onClick={() => handleTogglePaidThisMonth(debt.id, debt.isPaidThisMonth)}
+                      onClick={() => handleTogglePaidThisMonth(debt.id, debt.paidMonth)}
                       className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center space-x-1 transition-all ${
                         isPaid
                           ? 'bg-zinc-200 hover:bg-zinc-300 text-zinc-700'
@@ -639,7 +663,13 @@ export const DebtManagerView: React.FC<DebtManagerViewProps> = ({
               </div>
 
               {/* Comparison Metric Cards */}
-              {amortizationComparison && (
+              {amortizationComparison?.withExtra.neverPaysOff && (
+                <div className="p-4 rounded-2xl border border-rose-200 bg-rose-50 text-xs text-rose-800">
+                  La cuota no cubre ni el interés mensual, así que esta deuda nunca se liquidaría. Aumenta el abono o revisa que la tasa ingresada sea anual.
+                </div>
+              )}
+
+              {amortizationComparison && !amortizationComparison.withExtra.neverPaysOff && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="p-4 rounded-2xl border border-zinc-200 bg-white space-y-1">
                     <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block">
@@ -656,7 +686,7 @@ export const DebtManagerView: React.FC<DebtManagerViewProps> = ({
                       )}
                     </div>
                     <span className="text-[11px] text-zinc-500">
-                      Sin abonos: {amortizationComparison.withoutExtra.monthsToPayoff} meses
+                      Sin abonos: {amortizationComparison.withoutExtra.neverPaysOff ? 'nunca' : `${amortizationComparison.withoutExtra.monthsToPayoff} meses`}
                     </span>
                   </div>
 

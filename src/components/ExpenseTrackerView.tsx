@@ -39,6 +39,7 @@ import {
   exportToCsv,
   CategoryBudgetProgress 
 } from '../utils/financeCalculators';
+import { todayLocal, expensesForMonth } from '../utils/dates';
 
 interface ExpenseTrackerViewProps {
   expenses: Expense[];
@@ -71,7 +72,7 @@ export const ExpenseTrackerView: React.FC<ExpenseTrackerViewProps> = ({
   const [category, setCategory] = useState(EXPENSE_CATEGORIES[0].name);
   const [type, setType] = useState<ExpenseType>('Necesidad');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Tarjeta de Débito');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(todayLocal());
   const [isRecurring, setIsRecurring] = useState(false);
   const [isLeak, setIsLeak] = useState(false);
   const [isInstallment, setIsInstallment] = useState(false);
@@ -128,7 +129,7 @@ export const ExpenseTrackerView: React.FC<ExpenseTrackerViewProps> = ({
       amount: quickAmount,
       category: quickCategory,
       type: quickType,
-      date: new Date().toISOString().split('T')[0],
+      date: todayLocal(),
       paymentMethod: 'Tarjeta de Débito',
       isRecurring: false,
       isLeak: quickLeak,
@@ -143,7 +144,7 @@ export const ExpenseTrackerView: React.FC<ExpenseTrackerViewProps> = ({
     setCategory(EXPENSE_CATEGORIES[0].name);
     setType('Necesidad');
     setPaymentMethod('Tarjeta de Débito');
-    setDate(new Date().toISOString().split('T')[0]);
+    setDate(todayLocal());
     setIsRecurring(false);
     setIsLeak(false);
     setIsInstallment(false);
@@ -220,6 +221,7 @@ export const ExpenseTrackerView: React.FC<ExpenseTrackerViewProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           text: aiText,
+          today: todayLocal(),
           currency: profile.currencySymbol,
         }),
       });
@@ -248,7 +250,7 @@ export const ExpenseTrackerView: React.FC<ExpenseTrackerViewProps> = ({
       amount: Number(p.amount) || 0,
       category: p.category || 'Otros Imprevistos',
       type: (p.type === 'Deseo' || p.type === 'Deuda' ? p.type : 'Necesidad') as ExpenseType,
-      date: p.date || new Date().toISOString().split('T')[0],
+      date: p.date || todayLocal(),
       paymentMethod: (p.paymentMethod as PaymentMethod) || 'Tarjeta de Débito',
       notes: p.notes || 'Registrado con Asistente IA',
       isLeak: p.category?.toLowerCase().includes('hormiga') || p.category?.toLowerCase().includes('snack'),
@@ -323,7 +325,7 @@ export const ExpenseTrackerView: React.FC<ExpenseTrackerViewProps> = ({
       amount: Number(scannedReceiptResult.totalAmount) || 0,
       category: scannedReceiptResult.category || EXPENSE_CATEGORIES[2].name,
       type: (scannedReceiptResult.type === 'Deseo' || scannedReceiptResult.type === 'Deuda' ? scannedReceiptResult.type : 'Necesidad') as ExpenseType,
-      date: scannedReceiptResult.date || new Date().toISOString().split('T')[0],
+      date: scannedReceiptResult.date || todayLocal(),
       paymentMethod: (scannedReceiptResult.paymentMethod as PaymentMethod) || 'Tarjeta de Débito',
       notes: scannedReceiptResult.notes || (scannedReceiptResult.items ? `Items: ${scannedReceiptResult.items.join(', ')}` : 'Ticket escaneado con OCR'),
       isLeak: scannedReceiptResult.category?.toLowerCase().includes('hormiga') || scannedReceiptResult.category?.toLowerCase().includes('snack'),
@@ -390,7 +392,7 @@ export const ExpenseTrackerView: React.FC<ExpenseTrackerViewProps> = ({
       e.notes || ''
     ]);
 
-    const dateTag = new Date().toISOString().split('T')[0];
+    const dateTag = todayLocal();
     exportToCsv(`Gastos_${profile.name.replace(/\s+/g, '_')}_${dateTag}.csv`, headers, rows);
   };
 
@@ -425,7 +427,7 @@ export const ExpenseTrackerView: React.FC<ExpenseTrackerViewProps> = ({
   const totalExpensesSum = filteredExpenses.reduce((s, e) => s + e.amount, 0);
 
   // Calculate Budget Progress
-  const budgetProgress = calculateBudgetsProgress(expenses, categoryBudgets);
+  const budgetProgress = calculateBudgetsProgress(expensesForMonth(expenses), categoryBudgets);
   const overBudgetCategories = budgetProgress.filter((b) => b.isOverBudget);
   const warningBudgetCategories = budgetProgress.filter((b) => b.isWarning);
 

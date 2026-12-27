@@ -21,6 +21,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { UserProfile, ProfileType, SalaryAllocationPlan, Expense, Debt, AIDiagnosisResult } from '../types';
+import { todayLocal } from '../utils/dates';
 import { 
   CURRENCIES, 
   PROFILE_TYPES, 
@@ -199,7 +200,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `zentavo_perfil_${activeProfile.name.toLowerCase().replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.json`;
+    link.download = `zentavo_perfil_${activeProfile.name.toLowerCase().replace(/\s+/g, '_')}_${todayLocal()}.json`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -211,7 +212,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `zentavo_todos_los_perfiles_${new Date().toISOString().split('T')[0]}.json`;
+    link.download = `zentavo_todos_los_perfiles_${todayLocal()}.json`;
     link.click();
     URL.revokeObjectURL(url);
   };

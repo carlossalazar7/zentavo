@@ -132,6 +132,42 @@ export function getAvalancheOrder(debts: Debt[]): Debt[] {
   return [...debts].sort((a, b) => b.interestRate - a.interestRate);
 }
 
+// Simula todas las deudas juntas: lo que libera una deuda pagada pasa a la siguiente.
+export function simulateStrategy(orderedDebts: Debt[], extraPayment: number = 0) {
+  const items = orderedDebts.map((d) => ({
+    balance: Number(d.totalBalance) || 0,
+    rate: (Number(d.interestRate) || 0) / 100 / 12,
+    payment: Math.max(Number(d.monthlyPayment) || 0, Number(d.minimumPayment) || 0),
+  }));
+  const budget = items.reduce((s, d) => s + (d.balance > 0 ? d.payment : 0), 0) + (Number(extraPayment) || 0);
+
+  let months = 0;
+  let totalInterest = 0;
+  while (items.some((d) => d.balance > 0.01) && months < 600) {
+    months++;
+    let pool = budget;
+    for (const d of items) {
+      const interest = d.balance * d.rate;
+      totalInterest += interest;
+      d.balance += interest;
+      const paid = Math.min(d.payment, d.balance, pool);
+      d.balance -= paid;
+      pool -= paid;
+    }
+    for (const d of items) {
+      const paid = Math.min(d.balance, pool);
+      d.balance -= paid;
+      pool -= paid;
+    }
+  }
+
+  return {
+    months,
+    totalInterest: Math.round(totalInterest * 100) / 100,
+    neverPaysOff: items.some((d) => d.balance > 0.01),
+  };
+}
+
 // Money Leaks detection
 export function detectMoneyLeaks(expenses: Expense[]) {
   const leaks: {
@@ -226,6 +262,7 @@ export interface DebtAmortizationResult {
   payoffDate: string;
   interestSavedWithExtra?: number;
   monthsSavedWithExtra?: number;
+  neverPaysOff?: boolean; // La cuota no cubre ni el interés
 }
 
 export function calculateAmortizationSchedule(
@@ -247,6 +284,17 @@ export function calculateAmortizationSchedule(
     };
   }
 
+  if (monthlyRate > 0 && totalMonthlyPayment <= balance * monthlyRate) {
+    return {
+      schedule: [],
+      totalInterestPaid: 0,
+      totalPaid: 0,
+      monthsToPayoff: 0,
+      payoffDate: 'Nunca con esta cuota',
+      neverPaysOff: true,
+    };
+  }
+
   const schedule: AmortizationMonth[] = [];
   let currentBalance = balance;
   let totalInterest = 0;
@@ -263,12 +311,8 @@ export function calculateAmortizationSchedule(
     const startingBalance = currentBalance;
     const interest = monthlyRate > 0 ? startingBalance * monthlyRate : 0;
     
-    // Total payment can't exceed balance + interest
-    let payment = Math.min(totalMonthlyPayment, startingBalance + interest);
-    if (payment < interest && monthlyRate > 0) {
-      // Payment does not even cover interest (negative amortization)
-      payment = interest + 10;
-    }
+    // El pago no puede superar saldo + interés
+    const payment = Math.min(totalMonthlyPayment, startingBalance + interest);
 
     const principal = Math.max(0, payment - interest);
     const endingBalance = Math.max(0, startingBalance - principal);
@@ -304,8 +348,9 @@ export function calculateDebtComparison(debt: Debt, extraPayment: number) {
   const withoutExtra = calculateAmortizationSchedule(debt, 0);
   const withExtra = calculateAmortizationSchedule(debt, extraPayment);
 
-  const interestSaved = Math.max(0, withoutExtra.totalInterestPaid - withExtra.totalInterestPaid);
-  const monthsSaved = Math.max(0, withoutExtra.monthsToPayoff - withExtra.monthsToPayoff);
+  const comparable = !withoutExtra.neverPaysOff && !withExtra.neverPaysOff;
+  const interestSaved = comparable ? Math.max(0, withoutExtra.totalInterestPaid - withExtra.totalInterestPaid) : 0;
+  const monthsSaved = comparable ? Math.max(0, withoutExtra.monthsToPayoff - withExtra.monthsToPayoff) : 0;
 
   return {
     withoutExtra,
