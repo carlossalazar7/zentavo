@@ -102,7 +102,7 @@ export interface Debt {
   dueDateDay?: number;
   category: 'Tarjeta de Crédito' | 'Préstamo Personal' | 'Hipotecario' | 'Vehicular' | 'Familiar / Informal' | 'Servicios Atrasados';
   notes?: string;
-  isPaidThisMonth?: boolean;
+  paidMonth?: string; // Mes pagado (YYYY-MM)
   extraMonthlyPayment?: number; // Para simulaciones de amortización
 }
 

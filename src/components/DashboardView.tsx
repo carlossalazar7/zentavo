@@ -108,13 +108,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <span className="text-zinc-300 font-medium">
                   Comienza configurando tu sueldo en Ajustes y anotando tus primeros gastos o compromisos para ver tu diagnóstico en tiempo real.
                 </span>
-              ) : debtMetrics.dtiRatio > 40 ? (
+              ) : debtMetrics.dtiRatio > 35 ? (
                 <span className="text-rose-300 font-medium">
                   Atención: Tus compromisos de deuda consumen el {debtMetrics.dtiRatio}% de tu sueldo. Te recomendamos activar el Plan Anti-Deudas para liberar flujo mensual.
                 </span>
-              ) : debtMetrics.dtiRatio > 25 ? (
+              ) : debtMetrics.dtiRatio > 20 ? (
                 <span>
-                  Tus deudas representan el {debtMetrics.dtiRatio}% de tu sueldo (Nivel Moderado). Revisa las fugas de dinero para acelerar tu ahorro.
+                  Tus deudas representan el {debtMetrics.dtiRatio}% de tu sueldo (Nivel {debtMetrics.riskLevel}). Revisa las fugas de dinero para acelerar tu ahorro.
                 </span>
               ) : (
                 <span className="text-emerald-300 font-medium">
@@ -216,7 +216,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">Ratio Endeudamiento (DTI)</span>
             <div className={`w-8 h-8 rounded-lg flex items-center justify-center border ${
-              debtMetrics.dtiRatio > 40 ? 'bg-rose-50 text-rose-700 border-rose-200' : debtMetrics.dtiRatio > 25 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              debtMetrics.dtiRatio > 35 ? 'bg-rose-50 text-rose-700 border-rose-200' : debtMetrics.dtiRatio > 20 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
             }`}>
               <CreditCard className="w-4 h-4" />
             </div>
@@ -224,7 +224,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="mt-3">
             <div className="flex items-baseline space-x-2">
               <span className={`text-2xl font-bold tracking-tight ${
-                debtMetrics.dtiRatio > 40 ? 'text-rose-600' : debtMetrics.dtiRatio > 25 ? 'text-amber-600' : 'text-emerald-700'
+                debtMetrics.dtiRatio > 35 ? 'text-rose-600' : debtMetrics.dtiRatio > 20 ? 'text-amber-600' : 'text-emerald-700'
               }`}>
                 {debtMetrics.dtiRatio}%
               </span>

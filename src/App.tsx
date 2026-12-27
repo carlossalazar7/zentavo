@@ -35,6 +35,7 @@ import {
   calculateDebtMetrics, 
   detectMoneyLeaks 
 } from './utils/financeCalculators';
+import { expensesForMonth } from './utils/dates';
 
 export default function App() {
   // Load profiles and active profile ID from storage (with automated v1->v2 migration)
@@ -48,6 +49,7 @@ export default function App() {
   const activeProfile: UserProfile = profiles.find((p) => p.id === activeProfileId) || profiles[0] || DEFAULT_PROFILES[0];
 
   const expenses: Expense[] = activeProfile.expenses || [];
+  const monthExpenses = expensesForMonth(expenses);
   const debts: Debt[] = activeProfile.debts || [];
   const selectedPlan: SalaryAllocationPlan = activeProfile.selectedPlan || PRESET_SALARY_PLANS[1];
   const aiDiagnosis: AIDiagnosisResult | null = activeProfile.aiDiagnosis || null;
@@ -309,7 +311,7 @@ export default function App() {
   // Computed metrics for badges
   const totalIncome = calculateTotalIncome(activeProfile);
   const debtMetrics = calculateDebtMetrics(debts, totalIncome);
-  const moneyLeaks = detectMoneyLeaks(expenses);
+  const moneyLeaks = detectMoneyLeaks(monthExpenses);
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900 flex flex-col selection:bg-zinc-200">
@@ -330,7 +332,7 @@ export default function App() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {activeTab === 'dashboard' && (
           <DashboardView
-            expenses={expenses}
+            expenses={monthExpenses}
             debts={debts}
             profile={activeProfile}
             setActiveTab={setActiveTab}
@@ -354,7 +356,7 @@ export default function App() {
 
         {activeTab === 'cost-reduction' && (
           <CostReductionView
-            expenses={expenses}
+            expenses={monthExpenses}
             debts={debts}
             profile={activeProfile}
             aiDiagnosis={aiDiagnosis}
@@ -379,7 +381,7 @@ export default function App() {
         {activeTab === 'salary-distribution' && (
           <SalaryDistributorView
             profile={activeProfile}
-            expenses={expenses}
+            expenses={monthExpenses}
             aiDiagnosis={aiDiagnosis}
             selectedPlan={selectedPlan}
             onSelectPlan={handleSelectPlan}
@@ -392,7 +394,7 @@ export default function App() {
         {activeTab === 'ai-coach' && (
           <AiChatAdvisor
             profile={activeProfile}
-            expenses={expenses}
+            expenses={monthExpenses}
             debts={debts}
           />
         )}

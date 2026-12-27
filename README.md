@@ -8,7 +8,7 @@
 
 ### 1. 📊 Panel de Control Financiero (Dashboard)
 - **Cálculo de Flujo Libre Real:** Descuenta tanto los gastos operativos (necesidades y deseos) como las cuotas mensuales comprometidas de deudas para reflejar la disponibilidad real para ahorro o emergencias.
-- **Semáforo de Ratio de Endeudamiento (DTI):** Monitoreo del porcentaje del sueldo destinado a deuda (Saludable < 30%, Precaución 30-40%, Alerta > 40%).
+- **Semáforo de Ratio de Endeudamiento (DTI):** Monitoreo del porcentaje del sueldo destinado a deuda (Excelente ≤ 20%, Saludable ≤ 35%, Alerta ≤ 45%, Crítico > 45%).
 - **Detección de Fugas de Dinero:** Identificación automática de gastos hormiga y suscripciones recurrentes.
 - **Gráficos y Métricas Clave:** Distribución visual de ingresos vs. compromisos y comparativas de presupuesto.
 
