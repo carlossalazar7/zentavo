@@ -1,1 +1,39 @@
 @import "tailwindcss";
+
+/* Estilo macOS. Guía: .claude/skills/estilo-mac/SKILL.md */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+
+  /* Grises de Apple */
+  --color-zinc-50: #f5f5f7;
+  --color-zinc-100: #ececee;
+  --color-zinc-200: #dcdce0;
+  --color-zinc-300: #c7c7cc;
+  --color-zinc-400: #98989d;
+  --color-zinc-500: #6e6e73;
+  --color-zinc-600: #545458;
+  --color-zinc-700: #3a3a3c;
+  --color-zinc-800: #2c2c2e;
+  --color-zinc-900: #1d1d1f;
+
+  --color-accent: #007aff;
+
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 1rem;
+
+  --shadow-xs: 0 0 0 0.5px rgb(0 0 0 / 0.04), 0 1px 3px rgb(0 0 0 / 0.06);
+  --shadow-xl: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 22px 60px rgb(0 0 0 / 0.22);
+}
+
+@layer base {
+  body { letter-spacing: -0.006em; }
+  :focus-visible { outline: 3px solid rgb(0 122 255 / 0.6); outline-offset: 1px; }
+  ::selection { background: rgb(0 122 255 / 0.22); }
+}
+
+/* Fondo desenfocado detrás de las ventanas emergentes */
+.fixed.inset-0 {
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
